@@ -3,19 +3,20 @@
   <head>
     <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>طراحی سوالات | آزمون‌ساز</title><link rel="stylesheet" href="style.css" />
+    <title>طراحی سوالات | آزمون‌ساز</title><link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
   </head>
   <body data-page="teacher-questions">
     <a class="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
-    <header class="topbar"><div class="brand"><div class="logo">آ</div><span>آزمون‌ساز</span></div><div class="top-actions"><button class="icon theme-toggle" id="theme-toggle" type="button" aria-label="تغییر پوسته">◐</button><button class="icon" id="open-dashboard" type="button">نت</button><div class="profile"><div class="avatar" id="profile-avatar">م</div><span id="profile-name">معلم</span></div><button class="icon exit-role" id="exit-role" type="button">خروج</button></div></header>
+    <header class="topbar"><div class="brand"><div class="logo" aria-hidden="true"><span class="feather-icon icon-logo"></span></div><span>آزمون‌ساز</span></div><div class="top-actions"><button class="icon theme-toggle" id="theme-toggle" type="button" aria-label="تغییر پوسته" title="تغییر پوسته"><span class="feather-icon icon-moon"></span></button><button class="icon" id="open-dashboard" type="button" aria-label="داشبورد" title="داشبورد"><span class="feather-icon icon-bar-chart-2"></span></button><div class="profile"><div class="avatar" id="profile-avatar" aria-hidden="true"><span class="feather-icon icon-user"></span></div><span id="profile-name">معلم</span></div><button class="icon exit-role" id="exit-role" type="button" aria-label="خروج" title="خروج"><span class="feather-icon icon-log-out"></span><span>خروج</span></button></div></header>
     <main tabindex="-1" id="main-content" class="app-page">
-      <div class="page-head"><div><span class="page-kicker">سازنده آزمون</span><h1 id="questions-title">طراحی سوالات</h1></div><div class="draft-tools"><select class="select" id="draft-select" aria-label="انتخاب آزمون"></select><button class="btn secondary" id="new-draft" type="button">آزمون جدید</button></div></div>
+      <div class="page-head"><div><span class="page-kicker">سازنده آزمون</span><h1 id="questions-title">طراحی سوالات</h1></div><div class="draft-tools"><select class="select" id="draft-select" aria-label="انتخاب آزمون"></select><button class="btn secondary" id="new-draft" type="button"><span class="feather-icon icon-plus"></span><span>آزمون جدید</span></button></div></div>
       <nav class="wizard-progress"><a class="progress-step" id="step-info" href="#"><span>۱</span><b>اطلاعات</b></a><i></i><a class="progress-step active" href="teacher-questions.html"><span>۲</span><b>سوالات</b></a><i></i><a class="progress-step" id="step-settings" href="#"><span>۳</span><b>تنظیمات</b></a></nav>
       <section class="question-workspace card">
-        <aside class="question-nav"><div class="question-nav-head"><h2>سوالات</h2><button class="btn-small primary" id="add-question" type="button">سوال جدید</button></div><div class="question-tabs" id="question-tabs"></div></aside>
+        <aside class="question-nav"><div class="question-nav-head"><h2>سوالات</h2><button class="btn-small primary" id="add-question" type="button"><span class="feather-icon icon-plus"></span><span>سوال جدید</span></button></div><div class="question-tabs" id="question-tabs"></div></aside>
         <div class="question-editor" id="question-editor"></div>
       </section>
-      <div class="page-actions"><a class="btn secondary" id="back-info" href="#">مرحله قبل</a><a class="btn primary" id="next-settings" href="#">ادامه به تنظیمات</a></div>
+      <div class="page-actions"><a class="btn secondary" id="back-info" href="#"><span class="feather-icon icon-arrow-right"></span><span>مرحله قبل</span></a><a class="btn primary" id="next-settings" href="#"><span>ادامه به تنظیمات</span><span class="feather-icon icon-arrow-left"></span></a></div>
     </main>
     <div class="toast" id="toast" role="status"></div>
     <script src="app.js"></script>

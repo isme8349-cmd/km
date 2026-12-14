@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>تنظیمات آزمون | آزمون‌ساز</title><link rel="stylesheet" href="style.css" />
+    <title>تنظیمات آزمون | آزمون‌ساز</title><link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
   </head>
   <body data-page="teacher-settings">
     <a class="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
-    <header class="topbar"><div class="brand"><div class="logo">آ</div><span>آزمون‌ساز</span></div><div class="top-actions"><button class="icon theme-toggle" id="theme-toggle" type="button" aria-label="تغییر پوسته">◐</button><button class="icon" id="open-dashboard" type="button">نت</button><div class="profile"><div class="avatar" id="profile-avatar">م</div><span id="profile-name">معلم</span></div><button class="icon exit-role" id="exit-role" type="button">خروج</button></div></header>
+    <header class="topbar"><div class="brand"><div class="logo" aria-hidden="true"><span class="feather-icon icon-logo"></span></div><span>آزمون‌ساز</span></div><div class="top-actions"><button class="icon theme-toggle" id="theme-toggle" type="button" aria-label="تغییر پوسته" title="تغییر پوسته"><span class="feather-icon icon-moon"></span></button><button class="icon" id="open-dashboard" type="button" aria-label="داشبورد" title="داشبورد"><span class="feather-icon icon-bar-chart-2"></span></button><div class="profile"><div class="avatar" id="profile-avatar" aria-hidden="true"><span class="feather-icon icon-user"></span></div><span id="profile-name">معلم</span></div><button class="icon exit-role" id="exit-role" type="button" aria-label="خروج" title="خروج"><span class="feather-icon icon-log-out"></span><span>خروج</span></button></div></header>
     <main tabindex="-1" id="main-content" class="app-page">
       <div class="page-head"><div><span class="page-kicker">سازنده آزمون</span><h1>تنظیمات و انتشار</h1></div><div class="draft-tools"><select class="select" id="draft-select" aria-label="انتخاب آزمون"></select></div></div>
       <nav class="wizard-progress"><a class="progress-step" id="step-info" href="#"><span>۱</span><b>اطلاعات</b></a><i></i><a class="progress-step" id="step-questions" href="#"><span>۲</span><b>سوالات</b></a><i></i><a class="progress-step active" href="teacher-settings.html"><span>۳</span><b>تنظیمات</b></a></nav>
@@ -22,9 +23,9 @@
         <label class="toggle"><span><strong>نمایش پاسخ‌های صحیح و غلط</strong><small>وضعیت هر گزینه پس از ثبت مشخص شود</small></span><input class="switch" id="show-answers" type="checkbox" checked /></label>
         <div class="review-card"><h2>بازبینی آزمون</h2><div class="review-grid"><div><small>عنوان</small><strong id="review-title">—</strong></div><div><small>سوال‌ها</small><strong id="review-count">—</strong></div><div><small>مجموع بارم</small><strong id="review-total">—</strong></div><div><small>مدت</small><strong id="review-time">—</strong></div></div><div class="review-questions" id="review-questions"></div></div>
       </section>
-      <div class="page-actions"><a class="btn secondary" id="back-questions" href="#">مرحله قبل</a><button class="btn primary" id="publish-exam" type="button">ساخت و دریافت لینک</button></div>
+      <div class="page-actions"><a class="btn secondary" id="back-questions" href="#"><span class="feather-icon icon-arrow-right"></span><span>مرحله قبل</span></a><button class="btn primary" id="publish-exam" type="button"><span class="feather-icon icon-link"></span><span>ساخت و دریافت لینک</span></button></div>
     </main>
-    <dialog class="share-dialog" id="share-dialog"><div class="dialog-card"><h2>آزمون آماده است</h2><p>لینک آزمون را برای دانش‌آموزان ارسال کنید.</p><input class="input share-url" id="share-url" readonly /><div class="share-actions"><button class="btn secondary" id="copy-share" type="button">کپی لینک</button><a class="btn primary" id="share-dashboard" href="dashboard.html">داشبورد</a></div></div></dialog>
+    <dialog class="share-dialog" id="share-dialog"><div class="dialog-card"><h2>آزمون آماده است</h2><p>لینک آزمون را برای دانش‌آموزان ارسال کنید.</p><input class="input share-url" id="share-url" readonly /><div class="share-actions"><button class="btn secondary" id="copy-share" type="button"><span class="feather-icon icon-copy"></span><span>کپی لینک</span></button><a class="btn primary" id="share-dashboard" href="dashboard.html"><span class="feather-icon icon-bar-chart-2"></span><span>داشبورد</span></a></div></div></dialog>
     <div class="toast" id="toast" role="status"></div>
     <script src="app.js"></script>
   </body>
