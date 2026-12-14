@@ -1,0 +1,8 @@
+services:
+  exam-maker:
+    build: .
+    ports:
+      - "8080:80"
+    volumes:
+      - ./data:/var/www/html/data
+    restart: unless-stopped

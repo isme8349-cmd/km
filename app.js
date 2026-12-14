@@ -3,6 +3,56 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const DRAFTS_KEY = "km-drafts";
 const EXAMS_KEY = "km-exams";
 const PROFILE_KEY = "km-profile";
+const SERVER_KEYS = new Set([PROFILE_KEY, DRAFTS_KEY, EXAMS_KEY, "km-submissions", "km-active-draft", "km-last-exam"]);
+let stateWriteQueue = Promise.resolve();
+const pendingStateWrites = new Map();
+let stateFlushTimer;
+
+function flushServerState() {
+  clearTimeout(stateFlushTimer);
+  if (!pendingStateWrites.size) return stateWriteQueue;
+  const writes = [...pendingStateWrites.entries()];
+  pendingStateWrites.clear();
+  stateWriteQueue = stateWriteQueue.catch(() => {}).then(async () => {
+    for (const [key, write] of writes) {
+      const response = await fetch("api.php", {
+        method: write.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key, ...(write.method === "POST" ? { value: write.value } : {}) })
+      });
+      if (!response.ok) throw new Error("ذخیره‌سازی ناموفق بود");
+    }
+  }).catch(error => console.warn("ذخیره‌سازی روی سرور انجام نشد:", error));
+  return stateWriteQueue;
+}
+
+function persistStorage(key, value) {
+  localStorage.setItem(key, value);
+  if (!SERVER_KEYS.has(key)) return;
+  pendingStateWrites.set(key, { method: "POST", value });
+  clearTimeout(stateFlushTimer);
+  stateFlushTimer = setTimeout(flushServerState, 250);
+}
+
+function removePersistedStorage(key) {
+  localStorage.removeItem(key);
+  if (!SERVER_KEYS.has(key)) return Promise.resolve();
+  pendingStateWrites.set(key, { method: "DELETE" });
+  return flushServerState();
+}
+
+async function hydrateServerState() {
+  try {
+    const response = await fetch("api.php", { headers: { Accept: "application/json" } });
+    if (!response.ok) return;
+    const state = await response.json();
+    Object.entries(state).forEach(([key, value]) => {
+      if (SERVER_KEYS.has(key)) localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
+    });
+  } catch (error) {
+    console.warn("سرور در دسترس نیست؛ از داده‌های محلی استفاده می‌شود:", error);
+  }
+}
 const persianDateFormatter = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
   year: "numeric", month: "numeric", day: "numeric"
 });
@@ -35,7 +85,7 @@ function getProfile() {
 }
 
 function saveProfile(profile) {
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  persistStorage(PROFILE_KEY, JSON.stringify(profile));
 }
 
 function getDrafts() {
@@ -46,8 +96,8 @@ function saveDraft(draft) {
   draft.updatedAt = new Date().toISOString();
   const drafts = getDrafts();
   drafts[draft.id] = draft;
-  localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
-  localStorage.setItem("km-active-draft", draft.id);
+  persistStorage(DRAFTS_KEY, JSON.stringify(drafts));
+  persistStorage("km-active-draft", draft.id);
 }
 
 function getExams() {
@@ -57,8 +107,8 @@ function getExams() {
 function saveExam(exam) {
   const exams = getExams();
   exams[exam.id] = exam;
-  localStorage.setItem(EXAMS_KEY, JSON.stringify(exams));
-  localStorage.setItem("km-last-exam", exam.id);
+  persistStorage(EXAMS_KEY, JSON.stringify(exams));
+  persistStorage("km-last-exam", exam.id);
 }
 
 function newDraftId() {
@@ -197,8 +247,8 @@ function decodePayload(payload) {
 
 function setupExitRole() {
   $$("#exit-role").forEach(button => {
-    button.onclick = () => {
-      localStorage.removeItem(PROFILE_KEY);
+    button.onclick = async () => {
+      await removePersistedStorage(PROFILE_KEY);
       location.href = "index.html";
     };
   });
@@ -239,9 +289,10 @@ function setupDraftControls(draft) {
 
   const newDraft = $("#new-draft");
   if (newDraft) {
-    newDraft.onclick = () => {
+    newDraft.onclick = async () => {
       const created = createDraft();
       saveDraft(created);
+      await flushServerState();
       location.href = draftUrl("teacher-info.html", created);
     };
   }
@@ -281,11 +332,12 @@ function initWelcome() {
       $("#welcome-continue").disabled = false;
     };
   });
-  $("#welcome-continue").onclick = () => {
+  $("#welcome-continue").onclick = async () => {
     if (!role) return;
     const firstName = $("#profile-first-name").value.trim();
     const familyName = role === "student" ? $("#profile-family-name").value.trim() : "";
     saveProfile({ role, firstName, familyName });
+    await flushServerState();
     location.href = role === "teacher" ? "teacher-info.html" : "student.html";
   };
 }
@@ -329,13 +381,19 @@ function initTeacherInfo() {
 
   const deleteDraft = $("#delete-draft");
   if (deleteDraft) {
-    deleteDraft.onclick = () => {
+    deleteDraft.onclick = async () => {
       const drafts = getDrafts();
       delete drafts[draft.id];
-      localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+      persistStorage(DRAFTS_KEY, JSON.stringify(drafts));
       const remaining = Object.values(drafts)[0];
-      if (remaining) location.href = draftUrl("teacher-info.html", remaining);
-      else location.href = draftUrl("teacher-info.html", createAndSaveDraft());
+      if (remaining) {
+        await flushServerState();
+        location.href = draftUrl("teacher-info.html", remaining);
+      } else {
+        const created = createAndSaveDraft();
+        await flushServerState();
+        location.href = draftUrl("teacher-info.html", created);
+      }
     };
   }
 
@@ -537,6 +595,11 @@ function initTeacherSettings() {
     $("#share-url").value = url;
     $("#share-dashboard").href = `dashboard.html?exam=${encodeURIComponent(exam.id)}`;
     $("#share-dialog").showModal();
+  };
+  $("#share-dashboard").onclick = async event => {
+    event.preventDefault();
+    await flushServerState();
+    location.href = event.currentTarget.href;
   };
   $("#copy-share").onclick = async () => {
     await navigator.clipboard?.writeText($("#share-url").value).catch(() => {});
@@ -784,7 +847,7 @@ function saveSubmission(examId, submission) {
   submissions[examId] = submissions[examId] || [];
   submissions[examId] = submissions[examId].filter(item => item.id !== submission.id);
   submissions[examId].push(submission);
-  localStorage.setItem("km-submissions", JSON.stringify(submissions));
+  persistStorage("km-submissions", JSON.stringify(submissions));
 }
 
 function initDashboard() {
@@ -805,7 +868,9 @@ function initDashboard() {
       saveSubmission(packet.exam.id, { ...packet.submission, examId: packet.exam.id });
       history.replaceState(null, "", `${location.pathname}${location.search}`);
       notify("پاسخ دانش‌آموز دریافت شد.");
-      location.search = `?exam=${encodeURIComponent(packet.exam.id)}`;
+      flushServerState().then(() => {
+        location.search = `?exam=${encodeURIComponent(packet.exam.id)}`;
+      });
       return;
     } catch {
       notify("لینک پاسخ معتبر نیست.");
@@ -853,7 +918,7 @@ function initDashboard() {
     await navigator.clipboard?.writeText(url.href).catch(() => {});
     notify("لینک آزمون کپی شد.");
   };
-  $("#import-submission").onclick = () => {
+  $("#import-submission").onclick = async () => {
     try {
       const value = $("#submission-link").value.trim();
       if (!value) return notify("لینک پاسخ را وارد کنید.");
@@ -864,6 +929,7 @@ function initDashboard() {
       }
       saveSubmission(exam.id, { ...packet.submission, examId: exam.id });
       notify("پاسخ دانش‌آموز دریافت شد.");
+      await flushServerState();
       location.reload();
     } catch {
       notify("لینک پاسخ معتبر نیست.");
@@ -893,15 +959,19 @@ function showSubmissionDetails(exam, submission) {
   $("#close-submission-details").onclick = () => dialog.close();
 }
 
-const page = document.body.dataset.page;
-setupExitRole();
-renderProfileBadge();
-setupTheme();
-const dashboardButton = $("#open-dashboard");
-if (dashboardButton) dashboardButton.onclick = () => location.href = "dashboard.html";
-if (page === "welcome") initWelcome();
-if (page === "teacher-info") initTeacherInfo();
-if (page === "teacher-questions") initTeacherQuestions();
-if (page === "teacher-settings") initTeacherSettings();
-if (page === "student") initStudent();
-if (page === "dashboard") initDashboard();
+async function startApp() {
+  await hydrateServerState();
+  const page = document.body.dataset.page;
+  setupExitRole();
+  renderProfileBadge();
+  setupTheme();
+  const dashboardButton = $("#open-dashboard");
+  if (dashboardButton) dashboardButton.onclick = () => location.href = "dashboard.html";
+  if (page === "welcome") initWelcome();
+  if (page === "teacher-info") initTeacherInfo();
+  if (page === "teacher-questions") initTeacherQuestions();
+  if (page === "teacher-settings") initTeacherSettings();
+  if (page === "student") initStudent();
+  if (page === "dashboard") initDashboard();
+}
+startApp();
