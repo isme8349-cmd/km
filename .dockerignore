@@ -1,0 +1,7 @@
+.git
+.DS_Store
+*.sqlite
+*.sqlite-*
+data/*
+!data/.gitkeep
+!data/.htaccess
