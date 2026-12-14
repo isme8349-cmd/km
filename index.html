@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>آزمون‌ساز</title>
+    <meta name="description" content="در آزمون‌ساز، معلم‌ها می‌توانند سؤال طراحی کنند، زمان آزمون را تنظیم کنند و پاسخ‌ها را ببینند. دانش‌آموزان با لینک آزمون وارد می‌شوند و پاسخ می‌دهند." />
+    <title>آزمون‌ساز فارسی | ساخت آزمون آنلاین و شرکت در آزمون</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body data-page="welcome">
@@ -16,12 +17,14 @@
           <p>نقش خود را انتخاب کنید تا صفحه مناسب برایتان نمایش داده شود.</p>
         </div>
         <div class="role-grid" role="radiogroup" aria-label="انتخاب نقش">
-          <button class="role-card" type="button" data-role="student" role="radio" aria-checked="false">
-            <span class="role-icon">د</span><strong>من دانش‌آموز هستم</strong><small>وارد آزمون می‌شوم و پاسخ می‌دهم</small>
-          </button>
-          <button class="role-card" type="button" data-role="teacher" role="radio" aria-checked="false">
-            <span class="role-icon">م</span><strong>من معلم هستم</strong><small>آزمون می‌سازم و پاسخ‌ها را می‌بینم</small>
-          </button>
+          <label class="role-card">
+            <input type="radio" name="role" value="student" />
+            <span class="role-icon" aria-hidden="true">د</span><strong>من دانش‌آموز هستم</strong><small>وارد آزمون می‌شوم و پاسخ می‌دهم</small>
+          </label>
+          <label class="role-card">
+            <input type="radio" name="role" value="teacher" />
+            <span class="role-icon" aria-hidden="true">م</span><strong>من معلم هستم</strong><small>آزمون می‌سازم و پاسخ‌ها را می‌بینم</small>
+          </label>
         </div>
         <div class="welcome-fields">
           <div class="field"><label class="label" for="profile-first-name">نام</label><input class="input" id="profile-first-name" autocomplete="given-name" /></div>
