@@ -3,7 +3,7 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const DRAFTS_KEY = "km-drafts";
 const EXAMS_KEY = "km-exams";
 const PROFILE_KEY = "km-profile";
-const SERVER_KEYS = new Set([PROFILE_KEY, DRAFTS_KEY, EXAMS_KEY, "km-submissions", "km-active-draft", "km-last-exam"]);
+const SERVER_KEYS = new Set([DRAFTS_KEY, EXAMS_KEY, "km-submissions", "km-active-draft", "km-last-exam"]);
 let stateWriteQueue = Promise.resolve();
 const pendingStateWrites = new Map();
 let stateFlushTimer;
@@ -303,10 +303,6 @@ function initWelcome() {
     location.href = `student.html#exam=${legacyHash.get("exam")}`;
     return;
   }
-  if (legacyHash.has("submission")) {
-    location.href = `dashboard.html#submission=${legacyHash.get("submission")}`;
-    return;
-  }
   if (legacyHash.has("dashboard")) {
     location.href = `dashboard.html?exam=${encodeURIComponent(legacyHash.get("dashboard"))}`;
     return;
@@ -320,22 +316,24 @@ function initWelcome() {
     location.href = "student.html";
     return;
   }
-  let role = "";
-  $$(".role-card").forEach(card => {
-    card.onclick = () => {
-      role = card.dataset.role;
-      $$(".role-card").forEach(item => {
-        item.classList.toggle("selected", item === card);
-        item.setAttribute("aria-checked", String(item === card));
-      });
-      $(".welcome-fields").classList.toggle("teacher-mode", role === "teacher");
-      $("#welcome-continue").disabled = false;
-    };
-  });
+  const selectedRole = () => $('.role-card input:checked')?.value;
+  function syncRole() {
+    const role = selectedRole();
+    $(".welcome-fields").classList.toggle("teacher-mode", role === "teacher");
+    $("#welcome-continue").disabled = !role;
+  }
+  $(".role-grid").addEventListener("change", syncRole);
+  window.addEventListener("pageshow", syncRole);
+  syncRole();
   $("#welcome-continue").onclick = async () => {
+    const role = selectedRole();
     if (!role) return;
     const firstName = $("#profile-first-name").value.trim();
     const familyName = role === "student" ? $("#profile-family-name").value.trim() : "";
+    if (role === "student" && !validStudentName(firstName)) {
+      $("#profile-first-name").focus();
+      return notify("نام خود را وارد کنید.");
+    }
     saveProfile({ role, firstName, familyName });
     await flushServerState();
     location.href = role === "teacher" ? "teacher-info.html" : "student.html";
@@ -634,6 +632,10 @@ function renderSettingsReview(draft) {
   `).join("");
 }
 
+function validStudentName(name) {
+  return name.length <= 100 && /\p{L}/u.test(name);
+}
+
 function initStudent() {
   setupExitRole();
   if (!window.studentHashListenerAdded) {
@@ -670,11 +672,16 @@ function initStudent() {
   $("#student-app").innerHTML = `
     <div class="student-shell"><section class="card student-card student-entry">
       <div class="student-head"><div><span>ورود دانش‌آموز</span><h1>لینک آزمون را وارد کنید</h1></div></div>
-      <label class="student-name">نام و نام خانوادگی<input id="student-exam-name" value="${escapeAttr(name)}" /></label>
+      <label class="student-name">نام و نام خانوادگی<input id="student-exam-name" autocomplete="name" required maxlength="100" value="${escapeAttr(name)}" /></label>
       <div class="field"><label class="label" for="student-exam-link">لینک آزمون</label><input class="input" id="student-exam-link" placeholder="لینک آزمون را جای‌گذاری کنید" /></div>
       <button class="btn primary" id="student-open-exam" type="button">ورود به آزمون</button>
     </section></div>`;
   $("#student-open-exam").onclick = () => {
+    const student = $("#student-exam-name").value.trim();
+    if (!validStudentName(student)) {
+      $("#student-exam-name").focus();
+      return notify("نام خود را وارد کنید.");
+    }
     const link = $("#student-exam-link").value.trim();
     if (!link) return notify("لینک آزمون را وارد کنید.");
     try {
@@ -682,9 +689,8 @@ function initStudent() {
       const examPayload = new URLSearchParams(url.hash.slice(1).replace(/\+/g, "%2B")).get("exam");
       const exam = decodePayload(examPayload);
       if (!exam || !Array.isArray(exam.questions) || !exam.questions.length) throw new Error("invalid exam");
-      sessionStorage.setItem("km-student-name", $("#student-exam-name").value.trim());
       history.replaceState(null, "", `${location.pathname}#exam=${examPayload}`);
-      openStudent(exam);
+      openStudent(exam, student);
     } catch {
       notify("لینک آزمون معتبر نیست.");
     }
@@ -708,16 +714,41 @@ function getPassStatus(exam, submission) {
   return submission.correctCount >= exam.passThreshold;
 }
 
-function openStudent(exam) {
+function openStudent(exam, name = "") {
   if (!exam || !Array.isArray(exam.questions) || !exam.questions.length) {
     return notify("لینک آزمون معتبر نیست.");
   }
   clearInterval(window.activeStudentTimer);
   clearInterval(window.startCountdown);
-  const profile = getProfile();
-  const name = sessionStorage.getItem("km-student-name") || (profile?.role === "student"
-    ? [profile.firstName, profile.familyName].filter(Boolean).join(" ")
-    : "");
+  window.studentSubmitted = false;
+  if (!validStudentName(name)) {
+    $("#profile-name").textContent = "دانش‌آموز";
+    $("#profile-avatar").textContent = "د";
+    $("#student-app").innerHTML = `
+      <div class="student-shell"><form class="card join-card">
+        <span class="page-kicker">ورود به آزمون</span>
+        <h1>${escapeHtml(exam.title)}</h1>
+        <p>${fa(exam.questions.length)} سؤال · ${exam.timeLimit ? `${fa(Number(exam.duration) || 30)} دقیقه` : "بدون محدودیت زمانی"}</p>
+        <label class="student-name">نام و نام خانوادگی
+          <input autocomplete="name" required maxlength="100" aria-describedby="name-hint" />
+        </label>
+        <small id="name-hint">پاسخ‌ها با همین نام برای معلم ثبت می‌شوند.</small>
+        <button class="btn primary" type="submit">ورود به آزمون</button>
+      </form></div>`;
+    const input = $(".join-card input");
+    input.oninput = () => input.setCustomValidity("");
+    $(".join-card").onsubmit = event => {
+      event.preventDefault();
+      const value = input.value.trim();
+      if (validStudentName(value)) return openStudent(exam, value);
+      input.setCustomValidity("نام خود را وارد کنید.");
+      input.reportValidity();
+    };
+    input.focus();
+    return;
+  }
+  $("#profile-name").textContent = name;
+  $("#profile-avatar").textContent = name[0];
   const startedAt = Date.now();
   const scheduledTime = parsePersianStart(exam.startAt);
   if (scheduledTime && startedAt < scheduledTime) {
@@ -726,7 +757,7 @@ function openStudent(exam) {
       const remaining = scheduledTime - Date.now();
       if (remaining <= 0) {
         clearInterval(window.startCountdown);
-        openStudent(exam);
+        openStudent(exam, name);
         return;
       }
       const hours = Math.floor(remaining / 3600000);
@@ -750,7 +781,7 @@ function openStudent(exam) {
   $("#student-app").innerHTML = `
     <div class="student-shell"><section class="card student-card">
       <div class="student-head"><div><span>آزمون</span><h1>${escapeHtml(exam.title)}</h1><p>${escapeHtml(exam.subject || "بدون درس")} · ${escapeHtml(exam.grade || "بدون پایه")}</p></div><div class="student-time" id="student-time">${remaining ? `${fa(Math.ceil(remaining / 60))}:۰۰` : "بدون زمان"}</div></div>
-      <label class="student-name">نام و نام خانوادگی<input id="student-name" value="${escapeAttr(name)}" /></label>
+      <div class="student-name">شرکت‌کننده: ${escapeHtml(name)}</div>
       ${exam.description ? `<p class="exam-description">${escapeHtml(exam.description)}</p>` : ""}
       <div class="student-questions">${displayOrder.map((questionIndex, displayIndex) => {
         const question = exam.questions[questionIndex];
@@ -762,26 +793,32 @@ function openStudent(exam) {
           ).join("") : `<textarea class="textarea short-answer" data-short-answer="${questionIndex}" placeholder="پاسخ خود را بنویسید"></textarea>`}
         </article>`;
       }).join("")}</div>
-      <div class="student-actions"><span>حریم خصوصی: اطلاعات فقط برای این آزمون استفاده می‌شود.</span><button class="btn primary" id="submit-exam" type="button">ثبت و پایان آزمون</button></div>
+      <div class="student-actions"><span><b id="progress" role="status"></b></span><button class="btn primary" id="submit-exam" type="button">ثبت و پایان آزمون</button></div>
     </section></div>`;
 
+  function updateProgress() {
+    const answered = $$(".student-question").filter(row => row.querySelector(":checked") || row.querySelector("textarea")?.value.trim()).length;
+    $("#progress").textContent = `${fa(answered)} از ${fa(order.length)} سؤال پاسخ داده شده`;
+  }
+  $(".student-questions").addEventListener("input", updateProgress);
+  updateProgress();
   if (remaining !== null) {
     window.activeStudentTimer = setInterval(() => {
       remaining--;
       const minutes = Math.max(0, Math.floor(remaining / 60));
       const seconds = Math.max(0, remaining % 60);
       $("#student-time").textContent = `${fa(minutes)}:${String(seconds).padStart(2, "0")}`;
-      if (remaining <= 0) finishStudentExam(exam, startedAt, true);
+      if (remaining <= 0) finishStudentExam(exam, startedAt, name, true);
     }, 1000);
   }
-  $("#submit-exam").onclick = () => finishStudentExam(exam, startedAt, false);
+  $("#submit-exam").onclick = () => finishStudentExam(exam, startedAt, name, false);
 }
 
-function finishStudentExam(exam, startedAt, timedOut) {
+async function finishStudentExam(exam, startedAt, studentName, timedOut) {
   if (window.studentSubmitted) return;
   window.studentSubmitted = true;
   clearInterval(window.activeStudentTimer);
-  const studentName = $("#student-name")?.value.trim() || "دانش‌آموز ناشناس";
+
   const answers = exam.questions.map((question, index) => {
     if (question.type === "choice") {
       const checked = document.querySelector(`input[name="answer-${index}"]:checked`);
@@ -812,42 +849,53 @@ function finishStudentExam(exam, startedAt, timedOut) {
     submittedAt: new Date().toISOString(),
     timedOut
   };
-  saveSubmission(exam.id, submission);
-  const passStatus = getPassStatus(exam, submission);
-  const visibleResult = exam.showResult !== false;
-  const answerDetails = visibleResult && exam.showAnswers ? exam.questions.map((question, index) => {
-    if (question.type === "short") return `<div class="result-row"><span>${fa(index + 1)}</span><b>پاسخ کوتاه</b><small>${escapeHtml(answers[index] || "پاسخ داده نشده")}</small></div>`;
-    const correct = answers[index] === question.correct;
-    return `<div class="result-row ${correct ? "correct" : "wrong"}"><span>${fa(index + 1)}</span><b>${correct ? "پاسخ صحیح" : "پاسخ نادرست"}</b><small>${escapeHtml(question.options[answers[index]] ?? "پاسخ داده نشده")}</small></div>`;
-  }).join("") : "";
-  const scoreBlock = !visibleResult
-    ? `<div class="result-private">نتیجه پس از پایان آزمون برای شما نمایش داده نمی‌شود.</div>`
-    : !exam.showScore ? ""
-      : scoreEnabled
-        ? `<div class="result-score"><strong>${fa(score)} از ${fa(total)}</strong><small>نمره</small></div>`
-        : `<div class="result-score"><strong>${fa(correctCount)} از ${fa(exam.questions.filter(question => question.type === "choice").length)}</strong><small>پاسخ صحیح</small>${passStatus === null ? "" : `<small class="pass-status ${passStatus ? "passed" : "failed"}">${passStatus ? "قبول شدید" : "مردود شدید"}</small>`}</div>`;
-  const submissionUrl = new URL("dashboard.html", location.href);
-  submissionUrl.hash = `submission=${encodePayload({ exam, submission })}`;
-  $("#student-app").innerHTML = `
-    <div class="student-shell"><section class="card result-card">
-      <div class="result-success"><span class="feather-icon icon-check-circle"></span><h1>پاسخ‌ها ثبت شد</h1><p>${escapeHtml(studentName)}${timedOut ? " · زمان آزمون به پایان رسید" : ""}</p></div>
-      ${scoreBlock}${answerDetails}
-      <button type="button" class="btn primary" id="copy-submission">کپی لینک ارسال پاسخ به معلم</button>
-    </section></div>`;
-  $("#copy-submission").onclick = async () => {
-    await navigator.clipboard?.writeText(submissionUrl.href).catch(() => {});
-    notify("لینک پاسخ کپی شد.");
-  };
-  window.studentSubmitted = false;
-}
+  const app = $("#student-app");
+  app.innerHTML = `<div class="student-shell"><section class="card join-card"><h1 role="status">در حال ارسال پاسخ‌ها…</h1><button class="btn primary" hidden>تلاش دوباره</button></section></div>`;
+  const retry = $(".join-card button");
+  const status = $(".join-card h1");
+  async function send() {
+    retry.hidden = true;
+    status.textContent = "در حال ارسال پاسخ‌ها…";
+    try {
+      const response = await fetch("api.php", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ submission }), signal: AbortSignal.timeout(15000)
+      });
+      if (!response.ok || !(await response.json()).saved) throw new Error("Not saved");
+    } catch {
+      status.textContent = "ثبت پاسخ‌ها تأیید نشد. صفحه را نبندید و دوباره تلاش کنید.";
+      retry.hidden = false;
+      retry.focus();
+      return;
+    }
+    if (status.isConnected) showResult();
+  }
+  retry.onclick = send;
+  await send();
 
-function saveSubmission(examId, submission) {
-  let submissions;
-  try { submissions = JSON.parse(localStorage.getItem("km-submissions") || "{}"); } catch { submissions = {}; }
-  submissions[examId] = submissions[examId] || [];
-  submissions[examId] = submissions[examId].filter(item => item.id !== submission.id);
-  submissions[examId].push(submission);
-  persistStorage("km-submissions", JSON.stringify(submissions));
+  function showResult() {
+    const passStatus = getPassStatus(exam, submission);
+    const visibleResult = exam.showResult !== false;
+    const answerDetails = visibleResult && exam.showAnswers ? exam.questions.map((question, index) => {
+      if (question.type === "short") return `<div class="result-row"><span>${fa(index + 1)}</span><b>پاسخ کوتاه</b><small>${escapeHtml(answers[index] || "پاسخ داده نشده")}</small></div>`;
+      const correct = answers[index] === question.correct;
+      return `<div class="result-row ${correct ? "correct" : "wrong"}"><span>${fa(index + 1)}</span><b>${correct ? "پاسخ صحیح" : "پاسخ نادرست"}</b><small>${escapeHtml(question.options[answers[index]] ?? "پاسخ داده نشده")}</small></div>`;
+    }).join("") : "";
+    const scoreBlock = !visibleResult
+      ? `<div class="result-private">نتیجه پس از پایان آزمون برای شما نمایش داده نمی‌شود.</div>`
+      : !exam.showScore ? ""
+        : scoreEnabled
+          ? `<div class="result-score"><strong>${fa(score)} از ${fa(total)}</strong><small>نمره</small></div>`
+          : `<div class="result-score"><strong>${fa(correctCount)} از ${fa(exam.questions.filter(question => question.type === "choice").length)}</strong><small>پاسخ صحیح</small>${passStatus === null ? "" : `<small class="pass-status ${passStatus ? "passed" : "failed"}">${passStatus ? "قبول شدید" : "مردود شدید"}</small>`}</div>`;
+    $("#student-app").innerHTML = `
+      <div class="student-shell"><section class="card result-card">
+        <div class="result-success"><span class="feather-icon icon-check-circle"></span><h1>پاسخ‌ها ثبت شد</h1><p>${escapeHtml(studentName)}${timedOut ? " · زمان آزمون به پایان رسید" : ""}</p></div>
+        ${scoreBlock}${answerDetails}
+      </section></div>`;
+    const heading = $(".result-success h1");
+    heading.tabIndex = -1;
+    heading.focus();
+  }
 }
 
 function initDashboard() {
@@ -856,27 +904,6 @@ function initDashboard() {
   if (back) back.onclick = () => location.href = "teacher-info.html";
 
   const content = $("#dashboard-content");
-  const hashParams = new URLSearchParams(location.hash.slice(1).replace(/\+/g, "%2B"));
-  if (hashParams.has("submission")) {
-    try {
-      const packet = decodePayload(hashParams.get("submission"));
-      if (!packet.exam?.id || !packet.submission?.id || (packet.submission.examId && packet.exam.id !== packet.submission.examId) || !Array.isArray(packet.exam.questions)) {
-        throw new Error("invalid submission");
-      }
-      const existing = getExams()[packet.exam.id];
-      if (!existing) saveExam(packet.exam);
-      saveSubmission(packet.exam.id, { ...packet.submission, examId: packet.exam.id });
-      history.replaceState(null, "", `${location.pathname}${location.search}`);
-      notify("پاسخ دانش‌آموز دریافت شد.");
-      flushServerState().then(() => {
-        location.search = `?exam=${encodeURIComponent(packet.exam.id)}`;
-      });
-      return;
-    } catch {
-      notify("لینک پاسخ معتبر نیست.");
-    }
-  }
-
   const exams = getExams();
   const drafts = getDrafts();
   const examId = new URLSearchParams(location.search).get("exam");
@@ -903,7 +930,7 @@ function initDashboard() {
     <div class="dashboard-exam-head"><div><h2>${escapeHtml(exam.title)}</h2><p>${fa(submissions.length)} پاسخ ثبت‌شده</p></div>
       <div class="dashboard-actions"><button class="btn secondary" id="copy-exam-link" type="button">کپی لینک آزمون</button><a class="btn secondary" href="dashboard.html">بازگشت به همه آزمون‌ها</a></div>
     </div>
-    <div class="import-submission"><label class="label" for="submission-link">دریافت پاسخ از لینک</label><div class="join-exam-controls"><input class="input" id="submission-link" placeholder="لینک پاسخ دانش‌آموز را جای‌گذاری کنید" /><button class="btn primary" id="import-submission" type="button">دریافت پاسخ</button></div></div>
+    <button type="button" class="btn secondary" id="refresh-results">به‌روزرسانی پاسخ‌ها</button>
     ${submissions.length ? `<div class="submission-list">${submissions.map((item, index) => `
       <article class="submission-row"><div><span class="submission-avatar">${escapeHtml((item.name || "?").slice(0, 1))}</span><div><b>${escapeHtml(item.name || "دانش‌آموز")}</b><small>${item.timedOut ? "پایان زمان" : "ثبت شده"} · ${new Date(item.submittedAt).toLocaleString("fa-IR")}</small></div></div>
         <strong>${fa(item.correctCount)} از ${fa(exam.questions.filter(question => question.type === "choice").length)} پاسخ صحیح</strong>
@@ -912,28 +939,12 @@ function initDashboard() {
       </article>
     `).join("")}</div>` : `<div class="empty-state"><p>هنوز پاسخی ثبت نشده است.</p></div>`}`;
 
+  $("#refresh-results").onclick = () => location.reload();
   $("#copy-exam-link").onclick = async () => {
     const url = new URL("student.html", location.href);
     url.hash = `exam=${encodePayload(exam)}`;
     await navigator.clipboard?.writeText(url.href).catch(() => {});
     notify("لینک آزمون کپی شد.");
-  };
-  $("#import-submission").onclick = async () => {
-    try {
-      const value = $("#submission-link").value.trim();
-      if (!value) return notify("لینک پاسخ را وارد کنید.");
-      const sourceUrl = new URL(value, location.href);
-      const packet = decodePayload(new URLSearchParams(sourceUrl.hash.slice(1).replace(/\+/g, "%2B")).get("submission"));
-      if (packet.exam.id !== exam.id || (packet.submission.examId && packet.submission.examId !== exam.id)) {
-        return notify("این پاسخ متعلق به آزمون دیگری است.");
-      }
-      saveSubmission(exam.id, { ...packet.submission, examId: exam.id });
-      notify("پاسخ دانش‌آموز دریافت شد.");
-      await flushServerState();
-      location.reload();
-    } catch {
-      notify("لینک پاسخ معتبر نیست.");
-    }
   };
   $$("[data-details-index]").forEach(button => button.onclick = () => {
     showSubmissionDetails(exam, submissions[Number(button.dataset.detailsIndex)]);
@@ -960,8 +971,8 @@ function showSubmissionDetails(exam, submission) {
 }
 
 async function startApp() {
-  await hydrateServerState();
   const page = document.body.dataset.page;
+  if (page !== "student" && page !== "welcome") await hydrateServerState();
   setupExitRole();
   renderProfileBadge();
   setupTheme();
@@ -975,3 +986,11 @@ async function startApp() {
   if (page === "dashboard") initDashboard();
 }
 startApp();
+
+// Preserve exam and submission payloads in the URL fragment.
+$(".skip-link")?.addEventListener("click", event => {
+  event.preventDefault();
+  const main = $("main");
+  main.focus({ preventScroll: true });
+  main.scrollIntoView();
+});
