@@ -190,6 +190,46 @@ async function apiRequest(action, options = {}) {
   return data;
 }
 
+/* ---------- theme ---------- */
+
+const THEME_KEY = "km-theme";
+
+function applyStoredTheme() {
+  try {
+    let theme = localStorage.getItem(THEME_KEY);
+    if (theme === null) {
+      const legacy = localStorage.getItem("exam-theme");
+      if (legacy) {
+        theme = legacy;
+        localStorage.setItem(THEME_KEY, legacy);
+        localStorage.removeItem("exam-theme");
+      }
+    }
+    if (theme === "dark") document.documentElement.dataset.theme = "dark";
+  } catch {}
+}
+
+function setupTheme() {
+  applyStoredTheme();
+  $$("#theme-toggle").forEach(button => {
+    const renderIcon = () => {
+      const isDark = document.documentElement.dataset.theme === "dark";
+      button.innerHTML = `<span class="feather-icon ${isDark ? "icon-sun" : "icon-moon"}"></span>`;
+      button.setAttribute("aria-label", isDark ? "حالت روشن" : "حالت تیره");
+      button.title = isDark ? "حالت روشن" : "حالت تیره";
+      button.setAttribute("aria-pressed", String(isDark));
+    };
+    renderIcon();
+    button.onclick = () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      if (next === "dark") document.documentElement.dataset.theme = "dark";
+      else delete document.documentElement.dataset.theme;
+      try { localStorage.setItem(THEME_KEY, next); } catch {}
+      renderIcon();
+    };
+  });
+}
+
 /* ---------- profile ---------- */
 
 function getProfile() {
@@ -1088,6 +1128,7 @@ function showSubmissionDetails(exam, submission) {
 
 function boot() {
   const page = document.body.dataset.page;
+  setupTheme();
   setupExitRole();
   renderProfileBadge();
   if (page === "welcome") initWelcome();

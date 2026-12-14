@@ -444,6 +444,36 @@ dialog.share-dialog::backdrop { background: rgb(15 17 32/.45); }
 .tool > .feather-icon, .remove > .feather-icon { width: 17px; height: 17px; }
 .details-button .feather-icon, .submission-row strong > .feather-icon { width: 16px; height: 16px; }
 
+
+/* ========== 18. تم تیره ========== */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e9ebf8; --muted: #a2a8c6; --muted-2: #7f87ab;
+  --bg: #0f1120; --surface: #181b2e; --surface-2: #1f2339;
+  --line: #2c3150; --field-border: #3b4167;
+  --accent: #8b85ff; --accent-soft: #282a55; --accent-foreground: #100f2b;
+  --mint: #34d399; --mint-soft: #113a30;
+  --coral: #fb7185; --coral-soft: #3d1c2a;
+  --violet: #b79cfa; --violet-soft: #2e2552;
+  --shadow: 0 1px 2px rgb(0 0 0/.2), 0 10px 28px -12px rgb(0 0 0/.5);
+  --shadow-lg: 0 20px 44px -16px rgb(0 0 0/.65);
+  --ring: 0 0 0 4px rgb(139 133 255/.28);
+}
+[data-theme="dark"] body {
+  background: var(--bg) radial-gradient(ellipse at top right, var(--accent-soft), transparent 65%);
+}
+[data-theme="dark"] .primary {
+  background: linear-gradient(135deg, #6d63ff, #8b85ff 55%, #a78bfa);
+  color: #100f2b;
+}
+[data-theme="dark"] .role-icon,
+[data-theme="dark"] .progress-step:is(.active, .complete) span,
+[data-theme="dark"] .question-tab.active span {
+  color: #100f2b;
+}
+[data-theme="dark"] dialog.share-dialog::backdrop { background: rgb(0 0 0/.6); }
+.theme-toggle { transition: background var(--ease), color var(--ease); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
