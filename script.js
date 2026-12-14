@@ -30,7 +30,7 @@ function applyProfile(profile) {
     ? [profile.firstName, profile.familyName].filter(Boolean).join(" ")
     : profile.firstName || "";
   $("#profile-name").textContent = fullName || (profile.role === "teacher" ? "معلم" : "دانش‌آموز");
-  $("#profile-avatar").textContent = (fullName || "?").trim().slice(0, 1);
+  $("#profile-avatar").innerHTML = '<span class="feather-icon icon-user"></span>';
   document.body.dataset.role = profile.role;
 }
 
@@ -89,7 +89,7 @@ function enterApp(profile) {
         <section class="card student-card student-entry">
           <div class="student-head"><div><span>ورود دانش‌آموز</span><h1>لینک آزمون را وارد کنید</h1><p>آزمون معلم‌تان را از لینک وارد کنید.</p></div></div>
           <div class="field"><label class="label" for="student-exam-link">لینک آزمون</label><input class="input" id="student-exam-link" placeholder="لینک آزمون را جای‌گذاری کنید" /></div>
-          <button class="btn primary" id="student-open-exam" type="button">ورود به آزمون</button>
+          <button class="btn primary" id="student-open-exam" type="button"><span class="feather-icon icon-log-in"></span><span>ورود به آزمون</span></button>
         </section>
       </div>`;
     $("#student-open-exam").onclick = () => {
@@ -627,7 +627,7 @@ function submitStudentExam(exam, timedOut) {
         <div class="result-success"><span class="feather-icon icon-check-circle"></span><h1>پاسخ‌ها ثبت شد</h1><p>${escapeHtml(submission.name)}</p></div>
         ${exam.showScore ? `<div class="result-score">${exam.scoreEnabled ? `<strong>${fa(score)} از ${fa(total)}</strong><small>نمره</small>` : `<strong>${fa(correctCount)} از ${fa(exam.questions.filter(question => question.type === "choice").length)}</strong><small>پاسخ صحیح</small>${passStatus === null ? "" : `<small class="pass-status ${passStatus ? "passed" : "failed"}">${passStatus ? "قبول شدید" : "مردود شدید"}</small>`}`}</div>` : `<div class="result-private">نتیجه برای شما قابل نمایش نیست.</div>`}
         ${answerDetails}
-        <button type="button" class="btn primary" id="copy-submission">کپی لینک ارسال پاسخ به معلم</button>
+        <button type="button" class="btn primary" id="copy-submission"><span class="feather-icon icon-copy"></span><span>کپی لینک ارسال پاسخ به معلم</span></button>
       </section>
     </div>`;
   $("#copy-submission").onclick = async () => {
@@ -648,7 +648,7 @@ function openDashboard(examId) {
   const exams = getExams();
   const exam = exams[examId] || Object.values(exams).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
   if (!exam) {
-    dashboard.innerHTML = `<section class="card route-card"><h1>داشبورد نتایج</h1><p>هنوز آزمونی ساخته نشده است.</p><button type="button" class="btn primary" id="back-builder">بازگشت به سازنده</button></section>`;
+    dashboard.innerHTML = `<section class="card route-card"><h1>داشبورد نتایج</h1><p>هنوز آزمونی ساخته نشده است.</p><button type="button" class="btn primary" id="back-builder"><span class="feather-icon icon-arrow-right"></span><span>بازگشت به سازنده</span></button></section>`;
     $("#back-builder").onclick = closeRoutes;
     return;
   }
@@ -667,7 +667,7 @@ function openDashboard(examId) {
         <h2>دانش‌آموزان</h2>
         ${submissions.length ? `<div class="submission-list">${submissions.map((submission, index) => `
           <article class="submission-row" data-submission-index="${index}">
-            <div><span class="submission-avatar">${escapeHtml(submission.name.slice(0, 1))}</span><div><b>${escapeHtml(submission.name)}</b><small>${submission.timedOut ? "پایان زمان" : "ثبت شده"} · ${new Date(submission.submittedAt).toLocaleString("fa-IR")}</small></div></div>
+            <div><span class="submission-avatar"><span class="feather-icon icon-user"></span></span><div><b>${escapeHtml(submission.name)}</b><small>${submission.timedOut ? "پایان زمان" : "ثبت شده"} · ${new Date(submission.submittedAt).toLocaleString("fa-IR")}</small></div></div>
             <strong>${fa(submission.correctCount)} از ${fa(exam.questions.filter(question => question.type === "choice").length)} پاسخ صحیح</strong>
             ${exam.scoreEnabled ? `<strong>${fa(submission.score)} نمره</strong>` : `<strong class="pass-status ${getPassStatus(exam, submission) === true ? "passed" : getPassStatus(exam, submission) === false ? "failed" : ""}">${getPassStatus(exam, submission) === null ? "—" : getPassStatus(exam, submission) ? "قبول" : "مردود"}</strong>`}
             <button type="button" class="details-button" data-details-index="${index}">جزئیات <span class="feather-icon icon-chevron-left"></span></button>
@@ -711,7 +711,7 @@ function showSubmissionDetails(exam, submission) {
         }
         return `<div class="details-row"><span>${fa(index + 1)}</span><b>${escapeHtml(question.prompt)}</b><small>پاسخ: ${escapeHtml(answer || "پاسخ داده نشده")}</small></div>`;
       }).join("")}</div>
-      <button type="button" class="btn primary details-close">بستن</button>
+      <button type="button" class="btn primary details-close"><span class="feather-icon icon-x"></span><span>بستن</span></button>
     </div>`;
   document.body.append(dialog);
   dialog.querySelector(".details-close").onclick = () => dialog.close();

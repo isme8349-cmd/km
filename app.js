@@ -262,7 +262,7 @@ function renderProfileBadge() {
   const label = $("#profile-name");
   const avatar = $("#profile-avatar");
   if (label) label.textContent = name || (profile?.role === "teacher" ? "معلم" : "دانش‌آموز");
-  if (avatar) avatar.textContent = (name || "?").trim().slice(0, 1);
+  if (avatar) avatar.innerHTML = '<span class="feather-icon icon-user"></span>';
 }
 
 function setupTheme() {
@@ -270,10 +270,19 @@ function setupTheme() {
   if (savedTheme === "dark") document.documentElement.dataset.theme = "dark";
   const button = $("#theme-toggle");
   if (!button) return;
+  const renderThemeIcon = () => {
+    const isDark = document.documentElement.dataset.theme === "dark";
+    button.innerHTML = `<span class="feather-icon ${isDark ? "icon-sun" : "icon-moon"}"></span>`;
+    button.setAttribute("aria-label", isDark ? "حالت روشن" : "حالت تیره");
+    button.title = isDark ? "فعال کردن حالت روشن" : "فعال کردن حالت تیره";
+    button.setAttribute("aria-pressed", String(isDark));
+  };
+  renderThemeIcon();
   button.onclick = () => {
     const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("exam-theme", theme);
+    renderThemeIcon();
   };
 }
 
@@ -449,12 +458,12 @@ function renderQuestionEditor(draft) {
   if (!question) return;
   $("#question-editor").innerHTML = `
     <div class="q-head"><div class="q-name"><span class="q-num">${fa(questionsActive + 1)}</span><span>ویرایش سوال</span></div>
-      <div class="tools"><button class="tool" id="duplicate-question" type="button">تکثیر</button><button class="tool" id="delete-question" type="button" title="حذف سوال">حذف</button></div></div>
+      <div class="tools"><button class="tool" id="duplicate-question" type="button" title="تکثیر سوال" aria-label="تکثیر سوال"><span class="feather-icon icon-copy"></span></button><button class="tool" id="delete-question" type="button" title="حذف سوال" aria-label="حذف سوال"><span class="feather-icon icon-trash-2"></span></button></div></div>
     <div class="q-body">
       <div class="field"><label class="label" for="question-prompt">متن سوال</label><textarea class="textarea" id="question-prompt">${escapeHtml(question.prompt)}</textarea></div>
       <div class="meta"><div class="field"><label class="label" for="question-type">نوع سوال</label><select class="select" id="question-type"><option value="choice" ${question.type === "choice" ? "selected" : ""}>چندگزینه‌ای</option><option value="short" ${question.type === "short" ? "selected" : ""}>پاسخ کوتاه</option></select></div><div class="field"><label class="label" for="question-score">بارم</label><input class="input" id="question-score" type="number" min="0" step="0.25" value="${question.score}" /></div></div>
-      <div id="choice-editor" ${question.type === "short" ? "hidden" : ""}><div class="label">گزینه‌ها</div><div class="options" id="option-list"></div><button class="add-opt" id="add-option" type="button">افزودن گزینه</button></div>
-      <div class="question-page-actions"><button class="btn secondary" id="previous-question" type="button" ${questionsActive === 0 ? "disabled" : ""}>سوال قبلی</button><span>${fa(questionsActive + 1)} از ${fa(draft.questions.length)}</span><button class="btn primary" id="next-question" type="button">${questionsActive === draft.questions.length - 1 ? "اتمام سوالات" : "سوال بعدی"}</button></div>
+      <div id="choice-editor" ${question.type === "short" ? "hidden" : ""}><div class="label">گزینه‌ها</div><div class="options" id="option-list"></div><button class="add-opt" id="add-option" type="button"><span class="feather-icon icon-plus"></span><span>افزودن گزینه</span></button></div>
+      <div class="question-page-actions"><button class="btn secondary" id="previous-question" type="button" ${questionsActive === 0 ? "disabled" : ""}><span class="feather-icon icon-arrow-right"></span><span>سوال قبلی</span></button><span>${fa(questionsActive + 1)} از ${fa(draft.questions.length)}</span><button class="btn primary" id="next-question" type="button"><span>${questionsActive === draft.questions.length - 1 ? "اتمام سوالات" : "سوال بعدی"}</span><span class="feather-icon icon-arrow-left"></span></button></div>
     </div>`;
 
   $("#question-prompt").oninput = event => {
@@ -508,7 +517,7 @@ function renderOptionEditor(draft, question) {
   const list = $("#option-list");
   if (!list) return;
   list.innerHTML = question.options.map((option, index) => `
-    <label class="option"><input class="radio" type="radio" name="correct-option" ${question.correct === index ? "checked" : ""} data-option-radio="${index}" /><input class="opt-input" value="${escapeAttr(option)}" placeholder="گزینه ${fa(index + 1)}" data-option-input="${index}" /><button class="remove" type="button" data-option-remove="${index}" aria-label="حذف گزینه">×</button></label>
+    <label class="option"><input class="radio" type="radio" name="correct-option" ${question.correct === index ? "checked" : ""} data-option-radio="${index}" /><input class="opt-input" value="${escapeAttr(option)}" placeholder="گزینه ${fa(index + 1)}" data-option-input="${index}" /><button class="remove" type="button" data-option-remove="${index}" aria-label="حذف گزینه"><span class="feather-icon icon-x"></span></button></label>
   `).join("");
   $$("[data-option-input]").forEach(input => {
     input.oninput = () => {
@@ -674,7 +683,7 @@ function initStudent() {
       <div class="student-head"><div><span>ورود دانش‌آموز</span><h1>لینک آزمون را وارد کنید</h1></div></div>
       <label class="student-name">نام و نام خانوادگی<input id="student-exam-name" autocomplete="name" required maxlength="100" value="${escapeAttr(name)}" /></label>
       <div class="field"><label class="label" for="student-exam-link">لینک آزمون</label><input class="input" id="student-exam-link" placeholder="لینک آزمون را جای‌گذاری کنید" /></div>
-      <button class="btn primary" id="student-open-exam" type="button">ورود به آزمون</button>
+      <button class="btn primary" id="student-open-exam" type="button"><span class="feather-icon icon-log-in"></span><span>ورود به آزمون</span></button>
     </section></div>`;
   $("#student-open-exam").onclick = () => {
     const student = $("#student-exam-name").value.trim();
@@ -723,7 +732,7 @@ function openStudent(exam, name = "") {
   window.studentSubmitted = false;
   if (!validStudentName(name)) {
     $("#profile-name").textContent = "دانش‌آموز";
-    $("#profile-avatar").textContent = "د";
+    $("#profile-avatar").innerHTML = '<span class="feather-icon icon-user"></span>';
     $("#student-app").innerHTML = `
       <div class="student-shell"><form class="card join-card">
         <span class="page-kicker">ورود به آزمون</span>
@@ -733,7 +742,7 @@ function openStudent(exam, name = "") {
           <input autocomplete="name" required maxlength="100" aria-describedby="name-hint" />
         </label>
         <small id="name-hint">پاسخ‌ها با همین نام برای معلم ثبت می‌شوند.</small>
-        <button class="btn primary" type="submit">ورود به آزمون</button>
+        <button class="btn primary" type="submit"><span class="feather-icon icon-log-in"></span><span>ورود به آزمون</span></button>
       </form></div>`;
     const input = $(".join-card input");
     input.oninput = () => input.setCustomValidity("");
@@ -748,11 +757,11 @@ function openStudent(exam, name = "") {
     return;
   }
   $("#profile-name").textContent = name;
-  $("#profile-avatar").textContent = name[0];
+  $("#profile-avatar").innerHTML = '<span class="feather-icon icon-user"></span>';
   const startedAt = Date.now();
   const scheduledTime = parsePersianStart(exam.startAt);
   if (scheduledTime && startedAt < scheduledTime) {
-    $("#student-app").innerHTML = `<div class="student-shell"><section class="card waiting-card"><h1>آزمون هنوز شروع نشده است</h1><p>زمان شروع: ${escapeHtml(exam.startAt)}</p><b id="start-countdown"></b></section></div>`;
+    $("#student-app").innerHTML = `<div class="student-shell"><section class="card waiting-card"><span class="feather-icon icon-clock"></span><h1>آزمون هنوز شروع نشده است</h1><p>زمان شروع: ${escapeHtml(exam.startAt)}</p><b id="start-countdown"></b></section></div>`;
     window.startCountdown = setInterval(() => {
       const remaining = scheduledTime - Date.now();
       if (remaining <= 0) {
@@ -780,7 +789,7 @@ function openStudent(exam, name = "") {
 
   $("#student-app").innerHTML = `
     <div class="student-shell"><section class="card student-card">
-      <div class="student-head"><div><span>آزمون</span><h1>${escapeHtml(exam.title)}</h1><p>${escapeHtml(exam.subject || "بدون درس")} · ${escapeHtml(exam.grade || "بدون پایه")}</p></div><div class="student-time" id="student-time">${remaining ? `${fa(Math.ceil(remaining / 60))}:۰۰` : "بدون زمان"}</div></div>
+      <div class="student-head"><div><span>آزمون</span><h1>${escapeHtml(exam.title)}</h1><p>${escapeHtml(exam.subject || "بدون درس")} · ${escapeHtml(exam.grade || "بدون پایه")}</p></div><div class="student-time" id="student-time"><span class="feather-icon icon-clock"></span>${remaining ? `${fa(Math.ceil(remaining / 60))}:۰۰` : "بدون زمان"}</div></div>
       <div class="student-name">شرکت‌کننده: ${escapeHtml(name)}</div>
       ${exam.description ? `<p class="exam-description">${escapeHtml(exam.description)}</p>` : ""}
       <div class="student-questions">${displayOrder.map((questionIndex, displayIndex) => {
@@ -793,7 +802,7 @@ function openStudent(exam, name = "") {
           ).join("") : `<textarea class="textarea short-answer" data-short-answer="${questionIndex}" placeholder="پاسخ خود را بنویسید"></textarea>`}
         </article>`;
       }).join("")}</div>
-      <div class="student-actions"><span><b id="progress" role="status"></b></span><button class="btn primary" id="submit-exam" type="button">ثبت و پایان آزمون</button></div>
+      <div class="student-actions"><span><b id="progress" role="status"></b></span><button class="btn primary" id="submit-exam" type="button"><span class="feather-icon icon-check-circle"></span><span>ثبت و پایان آزمون</span></button></div>
     </section></div>`;
 
   function updateProgress() {
@@ -850,7 +859,7 @@ async function finishStudentExam(exam, startedAt, studentName, timedOut) {
     timedOut
   };
   const app = $("#student-app");
-  app.innerHTML = `<div class="student-shell"><section class="card join-card"><h1 role="status">در حال ارسال پاسخ‌ها…</h1><button class="btn primary" hidden>تلاش دوباره</button></section></div>`;
+  app.innerHTML = `<div class="student-shell"><section class="card join-card"><h1 role="status">در حال ارسال پاسخ‌ها…</h1><button class="btn primary" hidden><span class="feather-icon icon-rotate-cw"></span><span>تلاش دوباره</span></button></section></div>`;
   const retry = $(".join-card button");
   const status = $(".join-card h1");
   async function send() {
@@ -915,12 +924,12 @@ function initDashboard() {
     const draftList = Object.values(drafts).filter(item => !item.publishedId);
     content.innerHTML = `
       ${examList.length ? `<h2>آزمون‌های منتشرشده</h2><div class="submission-list">${examList.map(item =>
-        `<a class="submission-row" href="dashboard.html?exam=${encodeURIComponent(item.id)}"><div><b>${escapeHtml(item.title)}</b><small>${fa(item.questions?.length || 0)} سوال · منتشرشده</small></div><strong>مشاهده پاسخ‌ها</strong></a>`
+        `<a class="submission-row" href="dashboard.html?exam=${encodeURIComponent(item.id)}"><div><span class="submission-avatar"><span class="feather-icon icon-file-text"></span></span><div><b>${escapeHtml(item.title)}</b><small>${fa(item.questions?.length || 0)} سوال · منتشرشده</small></div></div><strong>مشاهده پاسخ‌ها <span class="feather-icon icon-chevron-left"></span></strong></a>`
       ).join("")}</div>` : ""}
       ${draftList.length ? `<h2 class="dashboard-section-title">پیش‌نویس‌ها</h2><div class="submission-list">${draftList.map(item =>
-        `<a class="submission-row" href="${draftUrl("teacher-info.html", item)}"><div><b>${escapeHtml(item.title || "آزمون بدون عنوان")}</b><small>${fa(item.questions?.length || 0)} سوال · پیش‌نویس</small></div><strong>ادامه طراحی</strong></a>`
+        `<a class="submission-row" href="${draftUrl("teacher-info.html", item)}"><div><span class="submission-avatar"><span class="feather-icon icon-edit-3"></span></span><div><b>${escapeHtml(item.title || "آزمون بدون عنوان")}</b><small>${fa(item.questions?.length || 0)} سوال · پیش‌نویس</small></div></div><strong>ادامه طراحی <span class="feather-icon icon-chevron-left"></span></strong></a>`
       ).join("")}</div>` : ""}
-      ${!examList.length && !draftList.length ? `<div class="empty-state"><p>هنوز آزمونی ساخته نشده است.</p><a class="btn primary" href="teacher-info.html">ساخت آزمون</a></div>` : ""}`;
+      ${!examList.length && !draftList.length ? `<div class="empty-state"><span class="feather-icon icon-file-text"></span><p>هنوز آزمونی ساخته نشده است.</p><a class="btn primary" href="teacher-info.html"><span class="feather-icon icon-plus"></span><span>ساخت آزمون</span></a></div>` : ""}`;
     return;
   }
 
@@ -928,16 +937,16 @@ function initDashboard() {
   try { submissions = JSON.parse(localStorage.getItem("km-submissions") || "{}")[exam.id] || []; } catch { submissions = []; }
   content.innerHTML = `
     <div class="dashboard-exam-head"><div><h2>${escapeHtml(exam.title)}</h2><p>${fa(submissions.length)} پاسخ ثبت‌شده</p></div>
-      <div class="dashboard-actions"><button class="btn secondary" id="copy-exam-link" type="button">کپی لینک آزمون</button><a class="btn secondary" href="dashboard.html">بازگشت به همه آزمون‌ها</a></div>
+      <div class="dashboard-actions"><button class="btn secondary" id="copy-exam-link" type="button"><span class="feather-icon icon-link"></span><span>کپی لینک آزمون</span></button><a class="btn secondary" href="dashboard.html"><span class="feather-icon icon-arrow-right"></span><span>بازگشت به همه آزمون‌ها</span></a></div>
     </div>
-    <button type="button" class="btn secondary" id="refresh-results">به‌روزرسانی پاسخ‌ها</button>
+    <button type="button" class="btn secondary" id="refresh-results"><span class="feather-icon icon-rotate-cw"></span><span>به‌روزرسانی پاسخ‌ها</span></button>
     ${submissions.length ? `<div class="submission-list">${submissions.map((item, index) => `
-      <article class="submission-row"><div><span class="submission-avatar">${escapeHtml((item.name || "?").slice(0, 1))}</span><div><b>${escapeHtml(item.name || "دانش‌آموز")}</b><small>${item.timedOut ? "پایان زمان" : "ثبت شده"} · ${new Date(item.submittedAt).toLocaleString("fa-IR")}</small></div></div>
+      <article class="submission-row"><div><span class="submission-avatar"><span class="feather-icon icon-user"></span></span><div><b>${escapeHtml(item.name || "دانش‌آموز")}</b><small>${item.timedOut ? "پایان زمان" : "ثبت شده"} · ${new Date(item.submittedAt).toLocaleString("fa-IR")}</small></div></div>
         <strong>${fa(item.correctCount)} از ${fa(exam.questions.filter(question => question.type === "choice").length)} پاسخ صحیح</strong>
         ${exam.scoreEnabled ? `<strong>${fa(item.score)} نمره</strong>` : `<strong class="pass-status ${getPassStatus(exam, item) === true ? "passed" : getPassStatus(exam, item) === false ? "failed" : ""}">${getPassStatus(exam, item) === null ? "—" : getPassStatus(exam, item) ? "قبول" : "مردود"}</strong>`}
-        <button class="details-button" type="button" data-details-index="${index}">جزئیات</button>
+        <button class="details-button" type="button" data-details-index="${index}"><span>جزئیات</span><span class="feather-icon icon-chevron-left"></span></button>
       </article>
-    `).join("")}</div>` : `<div class="empty-state"><p>هنوز پاسخی ثبت نشده است.</p></div>`}`;
+    `).join("")}</div>` : `<div class="empty-state"><span class="feather-icon icon-inbox"></span><p>هنوز پاسخی ثبت نشده است.</p></div>`}`;
 
   $("#refresh-results").onclick = () => location.reload();
   $("#copy-exam-link").onclick = async () => {
@@ -965,7 +974,7 @@ function showSubmissionDetails(exam, submission) {
       }
       return `<div class="details-row"><span>${fa(index + 1)}</span><b>${escapeHtml(question.prompt)}</b><small>پاسخ: ${escapeHtml(answer || "پاسخ داده نشده")}</small></div>`;
     }).join("")}</div>
-    <button class="btn primary" id="close-submission-details" type="button">بستن</button>`;
+    <button class="btn primary" id="close-submission-details" type="button"><span class="feather-icon icon-x"></span><span>بستن</span></button>`;
   dialog.showModal();
   $("#close-submission-details").onclick = () => dialog.close();
 }
