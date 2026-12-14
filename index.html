@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>آزمون‌ساز</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body data-page="welcome">
+    <main class="welcome-screen">
+      <section class="welcome-card card">
+        <div class="welcome-brand"><div class="welcome-brand-name"><div class="logo">آ</div><span>آزمون‌ساز</span></div><button class="icon theme-toggle" id="theme-toggle" type="button" aria-label="تغییر پوسته">◐</button></div>
+        <div class="welcome-copy">
+          <span class="welcome-kicker">به آزمون‌ساز خوش آمدید</span>
+          <h1>اول خودتان را معرفی کنید</h1>
+          <p>نقش خود را انتخاب کنید تا صفحه مناسب برایتان نمایش داده شود.</p>
+        </div>
+        <div class="role-grid" role="radiogroup" aria-label="انتخاب نقش">
+          <button class="role-card" type="button" data-role="student" role="radio" aria-checked="false">
+            <span class="role-icon">د</span><strong>من دانش‌آموز هستم</strong><small>وارد آزمون می‌شوم و پاسخ می‌دهم</small>
+          </button>
+          <button class="role-card" type="button" data-role="teacher" role="radio" aria-checked="false">
+            <span class="role-icon">م</span><strong>من معلم هستم</strong><small>آزمون می‌سازم و پاسخ‌ها را می‌بینم</small>
+          </button>
+        </div>
+        <div class="welcome-fields">
+          <div class="field"><label class="label" for="profile-first-name">نام</label><input class="input" id="profile-first-name" autocomplete="given-name" /></div>
+          <div class="field" id="profile-family-field"><label class="label" for="profile-family-name">نام خانوادگی</label><input class="input" id="profile-family-name" autocomplete="family-name" /></div>
+        </div>
+        <button class="btn primary welcome-continue" id="welcome-continue" type="button" disabled>ادامه</button>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>اطلاعات آزمون | آزمون‌ساز</title><link rel="stylesheet" href="style.css" />
+  </head>
+  <body data-page="teacher-info">
+    <header class="topbar"><div class="brand"><div class="logo">آ</div><span>آزمون‌ساز</span></div><div class="top-actions"><button class="icon theme-toggle" id="theme-toggle" type="button" aria-label="تغییر پوسته">◐</button><button class="icon" id="open-dashboard" type="button" aria-label="داشبورد">نت</button><div class="profile"><div class="avatar" id="profile-avatar">م</div><span id="profile-name">معلم</span></div><button class="icon exit-role" id="exit-role" type="button">خروج</button></div></header>
+    <main class="app-page">
+      <div class="page-head"><div><span class="page-kicker">سازنده آزمون</span><h1>اطلاعات آزمون</h1></div><div class="draft-tools"><select class="select" id="draft-select" aria-label="انتخاب آزمون"></select><button class="btn secondary" id="new-draft" type="button">آزمون جدید</button></div></div>
+      <nav class="wizard-progress"><a class="progress-step active" href="teacher-info.html"><span>۱</span><b>اطلاعات</b></a><i></i><a class="progress-step" id="step-questions" href="#"><span>۲</span><b>سوالات</b></a><i></i><a class="progress-step" id="step-settings" href="#"><span>۳</span><b>تنظیمات</b></a></nav>
+      <section class="card content">
+        <div class="grid">
+          <div class="field full"><label class="label" for="title">عنوان آزمون</label><input class="input" id="title" placeholder="مثلاً: آزمون فصل اول ریاضی" /></div>
+          <div class="field"><label class="label" for="subject">درس</label><input class="input" id="subject" /></div>
+          <div class="field"><label class="label" for="grade">پایه تحصیلی</label><input class="input" id="grade" /></div>
+          <div class="field"><label class="label" for="duration">مدت آزمون</label><input class="input" id="duration" type="number" min="1" value="30" /></div>
+          <div class="field full">
+            <label class="label">زمان شروع آزمون <span class="muted-text">(اختیاری)</span></label>
+            <div class="start-at-selectors">
+              <div class="date-selectors"><select class="select" id="start-year" aria-label="سال"></select><select class="select" id="start-month" aria-label="ماه" disabled></select><select class="select" id="start-day" aria-label="روز" disabled></select></div>
+              <div class="time-selectors"><select class="select" id="start-hour" aria-label="ساعت"></select><select class="select" id="start-minute" aria-label="دقیقه"></select></div>
+            </div>
+          </div>
+          <div class="field full"><label class="label" for="description">توضیحات <span class="muted-text">(اختیاری)</span></label><textarea class="textarea" id="description"></textarea></div>
+        </div>
+      </section>
+      <div class="page-actions"><button class="btn secondary" id="delete-draft" type="button">حذف این آزمون</button><a class="btn primary" id="next-questions" href="#">ادامه به سوالات</a></div>
+    </main>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
